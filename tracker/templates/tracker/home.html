@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Sleep Tracker</title>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@picocss/pico@2/css/pico.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <main class="container" style="margin-top: 2rem;">
+        <nav>
+            <ul>
+                <li><strong>Sleep Tracker</strong> — Welcome, {{ user.email }}</li>
+            </ul>
+            <ul>
+                <li>
+                    <form method="post" action="{% url 'logout' %}" style="margin: 0;">
+                        {% csrf_token %}
+                        <button type="submit" class="outline secondary">Log Out</button>
+                    </form>
+                </li>
+            </ul>
+        </nav>
+
+        <section>
+            <h3>Your Stats</h3>
+            <div class="grid">
+                <article>
+                    <small>Total Nights Logged</small>
+                    <h2 style="margin-bottom: 0;">{{ total_logs }}</h2>
+                </article>
+                <article>
+                    <small>Average Sleep Duration</small>
+                    <h2 style="margin-bottom: 0;">{{ avg_hours }} hrs</h2>
+                </article>
+            </div>
+
+            {% if logs %}
+                <article>
+                    <canvas id="sleepChart"></canvas>
+                </article>
+            {% endif %}
+        </section>
+
+        <section>
+            <article>
+                <h3>Log Sleep</h3>
+                <form method="post">
+                    {% csrf_token %}
+                    {{ form.as_p }}
+                    <button type="submit">Save Sleep Log</button>
+                </form>
+            </article>
+        </section>
+
+        <section>
+            <h3>Sleep History</h3>
+            {% if logs %}
+                <div class="overflow-auto">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Bedtime</th>
+                                <th>Wake Time</th>
+                                <th>Duration (hrs)</th>
+                                <th>Quality</th>
+                                <th>Notes</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {% for log in logs %}
+                            <tr>
+                                <td>{{ log.start_time|date:"M d, Y H:i" }}</td>
+                                <td>{{ log.end_time|date:"M d, Y H:i" }}</td>
+                                <td>{{ log.duration_hours }}</td>
+                                <td>{{ log.quality|default:"—" }}</td>
+                                <td>{{ log.notes|default:"—" }}</td>
+                                <td>
+                                    <form method="post" action="{% url 'delete_log' log.id %}" style="margin: 0;">
+                                        {% csrf_token %}
+                                        <button type="submit" class="outline secondary">Delete</button>
+                                    </form>
+                                </td>
+                            </tr>
+                            {% endfor %}
+                        </tbody>
+                    </table>
+                </div>
+            {% else %}
+                <p>No sleep logs yet. Log your first night above!</p>
+            {% endif %}
+        </section>
+    </main>
+
+    {% if logs %}
+    <script>
+        const ctx = document.getElementById("sleepChart");
+        new Chart(ctx, {
+            type: "line",
+            data: {
+                labels: {{ chart_labels|safe }},
+                datasets: [{
+                    label: "Sleep Duration (hours)",
+                    data: {{ chart_data|safe }},
+                    borderColor: "#4f46e5",
+                    backgroundColor: "rgba(79, 70, 229, 0.1)",
+                    borderWidth: 2,
+                    tension: 0.3,
+                    fill: true
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true,
+                        suggestedMax: 10
+                    }
+                }
+            }
+        });
+    </script>
+    {% endif %}
+</body>
+</html>
